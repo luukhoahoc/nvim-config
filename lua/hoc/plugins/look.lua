@@ -42,7 +42,7 @@ return {
       },
       routes = {
         -- Some snippets read the clipboard, and say this when it is empty.
-        { filter = { event = "msg_show", find = "Nothing is copied" }, opts = { skip = true } },
+        { filter = { event = "msg_show", kind = "echomsg", find = "^clipboard: error: Nothing is copied" }, opts = { skip = true } },
         -- Every step of every parser. lua/hoc/plugins/edit.lua says when they are ready.
         { filter = { event = "msg_show", find = "nvim%-treesitter/install/[%w_]+%]: " }, opts = { skip = true } },
       },
