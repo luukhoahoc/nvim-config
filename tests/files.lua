@@ -1,0 +1,64 @@
+-- Opens, changes and saves files, and looks for wrong text and for messages nobody asked for.
+--   nvim -l tests/files.lua
+local folder = vim.fs.dirname(debug.getinfo(1, "S").source:sub(2))
+local lab = dofile(folder .. "/lab.lua")
+local started = "package.loaded['noice'] and package.loaded['mini.diff'] and vim.fn.mode() == 'n'"
+
+local function write(path, text)
+  vim.fn.writefile(vim.split(text, "\n"), path, "b")
+end
+local function read(path)
+  return table.concat(vim.fn.readfile(path, "b"), "\n")
+end
+
+-- What each file looks like before and after it is saved. Without the program that formats it, it stays as it is.
+local ugly = "export  function Total( ){return <b className='x'>hi</b>}\n"
+local samples = {
+  { "src/total.tsx", ugly, 'export function Total() {\n  return <b className="x">hi</b>;\n}\n' },
+  { "src/shop.lua", "local   x = 1\nprint(x)\n", nil, "stylua" },
+  { "src/main.cpp", "int main( ){return 0;}\n", "int main() { return 0; }\n", "clang-format" },
+  { "list.md", "# List\n\n* one\n* two\n", "# List\n\n- one\n- two\n" },
+  { "plain.txt", "nothing   to do\n", "nothing   to do\n" },
+}
+for _, sample in ipairs(samples) do
+  local path, before, after, program = unpack(sample)
+  local project = lab.new_project()
+  local full_path = vim.fs.joinpath(project, path)
+  write(full_path, before)
+  local child = lab.start(project, path)
+  child:wait_for(started, 8000)
+  vim.wait(1500)
+  -- A change and its opposite, so that there is something to save.
+  child:input "ox<BS><Esc>dd<C-s>"
+  child:wait_for("not vim.bo.modified", 5000)
+  vim.wait(1500)
+  if not program or vim.fn.executable(program) == 1 then
+    assert(not after or read(full_path) == after, path .. " became\n" .. read(full_path))
+  end
+  for _, message in ipairs(child:lua "return T.messages()") do
+    -- Neovim says which file it opened and saved, and the language servers say how far they are.
+    local is_expected = message.text:find(path, 1, true) or message.text:find "vtsls" or message.text:find "clangd"
+    assert(is_expected and not message.is_error, path .. " says: " .. message.text)
+  end
+  child:stop()
+  print("ok   " .. path)
+end
+
+-- The settings of a project run only after the file has been read and trusted.
+local project, home = lab.new_project(), lab.new_home()
+write(project .. "/.nvim-config.lua", "vim.fn.writefile({ 'I ran' }, 'trace')\n")
+local function has_run(answer, keys)
+  local child = lab.start(project, "src/cart.ts", home, answer)
+  child:wait_for(started, 8000)
+  if keys then
+    child:input(keys)
+    vim.wait(500)
+  end
+  child:stop()
+  return vim.uv.fs_stat(project .. "/trace") ~= nil
+end
+assert(not has_run "i", "it ran after ignore")
+assert(not has_run("v", ":buffer .nvim-config.lua<CR>:trust<CR>"), "it ran before it was trusted")
+assert(has_run(), "it did not run after it was trusted")
+print "ok   .nvim-config.lua"
+print "All files are right"
