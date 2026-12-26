@@ -77,7 +77,7 @@ The keys follow three rules:
   tailwindcss-language-server, clangd, gopls, lua-language-server, ruff, ty, rust-analyzer. oxlint and biome start in
   projects that have a config for them. A project with TypeScript 7 gets the server of its own TypeScript, not vtsls:
   it starts faster and takes less memory, and g r a has fixes there but no refactors.
-  Both start once for the whole workspace, in the folder of the lockfile.
+  The TypeScript and Tailwind servers start once for the whole workspace, in the folder of the lockfile.
 - Formatters come from the project: oxfmt, biome or prettier. Others: clang-format, gofmt, rustfmt, stylua, ruff.
 
 A project can have a .nvim-config.lua. Neovim asks before it runs one: view it, then :trust.

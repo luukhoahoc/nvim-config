@@ -1,10 +1,11 @@
--- The nearest package, when it or a package above it uses Tailwind.
+-- The workspace, when the package of the file or one above it uses Tailwind. One server for all packages:
+-- it builds the design system of each CSS entry file, and a .nvim-config.lua can give it one file for all of them
+-- with tailwindCSS.experimental.configFile.
 local function find_root(buf)
   local folder = vim.fs.dirname(vim.api.nvim_buf_get_name(buf))
-  local packages = vim.fs.find("package.json", { path = folder, upward = true, limit = math.huge })
-  for _, path in ipairs(packages) do
+  for _, path in ipairs(vim.fs.find("package.json", { path = folder, upward = true, limit = math.huge })) do
     if table.concat(vim.fn.readfile(path)):find('"@?tailwindcss["/]') then
-      return vim.fs.dirname(packages[1])
+      return require("hoc.typescript").root(buf)
     end
   end
 end

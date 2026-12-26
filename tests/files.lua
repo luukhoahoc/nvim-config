@@ -62,23 +62,36 @@ assert(not has_run("v", ":buffer .nvim-config.lua<CR>:trust<CR>"), "it ran befor
 assert(has_run(), "it did not run after it was trusted")
 print "ok   .nvim-config.lua"
 
--- A workspace of packages gets one TypeScript server, not one for each package.
+-- A workspace of packages gets one server of each kind, not one for each package.
 local workspace = vim.uv.fs_realpath(lab.new_project())
 write(workspace .. "/package-lock.json", "{}\n")
 for _, name in ipairs { "one", "two" } do
   local package = workspace .. "/packages/" .. name
   vim.fn.mkdir(package .. "/src", "p")
-  write(package .. "/package.json", '{ "name": "' .. name .. '" }\n')
-  write(package .. "/tsconfig.json", '{ "compilerOptions": { "strict": true, "noEmit": true }, "include": ["src"] }\n')
-  write(package .. "/src/index.ts", "export const " .. name .. " = 1;\n")
+  write(package .. "/package.json", '{ "name": "' .. name .. '", "dependencies": { "tailwindcss": "^4" } }\n')
+  write(package .. "/tsconfig.json", '{ "compilerOptions": { "strict": true, "jsx": "preserve" }, "include": ["src"] }\n')
+  write(package .. "/src/view.tsx", "export const " .. name .. ' = <div className="flex" />;\n')
 end
-local servers = "vim.lsp.get_clients { method = 'textDocument/inlayHint' }"
-local child = lab.start(workspace, "packages/one/src/index.ts")
-child:wait_for("#" .. servers .. " == 1", 15000)
-child:input ":edit packages/two/src/index.ts<CR>"
-child:wait_for("vim.fn.expand '%:p:h:h:t' == 'two' and #vim.lsp.get_clients { bufnr = 0, method = 'textDocument/inlayHint' } == 1", 15000)
-local roots = child:lua("return vim.tbl_map(function(client) return client.root_dir end, " .. servers .. ")")
+local kinds = { TypeScript = "method = 'textDocument/inlayHint'", Tailwind = "name = 'tailwindcss'" }
+local function both_serve(package)
+  local here = {}
+  for _, kind in pairs(kinds) do
+    here[#here + 1] = "#vim.lsp.get_clients { bufnr = 0, " .. kind .. " } == 1"
+  end
+  return "vim.fn.expand '%:p:h:h:t' == '" .. package .. "' and " .. table.concat(here, " and ")
+end
+local child = lab.start(workspace, "packages/one/src/view.tsx")
+child:wait_for(both_serve "one", 15000)
+child:input ":edit packages/two/src/view.tsx<CR>"
+child:wait_for(both_serve "two", 15000)
+local roots = {}
+for name, kind in pairs(kinds) do
+  local clients = "vim.lsp.get_clients { " .. kind .. " }"
+  roots[name] = child:lua("return vim.tbl_map(function(client) return client.root_dir end, " .. clients .. ")")
+end
 child:stop()
-assert(#roots == 1 and roots[1] == workspace, "the TypeScript servers started in " .. vim.inspect(roots))
-print "ok   one TypeScript server for a workspace"
+for name, folders in pairs(roots) do
+  assert(#folders == 1 and folders[1] == workspace, "the " .. name .. " servers started in " .. vim.inspect(folders))
+  print("ok   one " .. name .. " server for a workspace")
+end
 print "All files are right"
