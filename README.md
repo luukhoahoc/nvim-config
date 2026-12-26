@@ -19,7 +19,7 @@ This keeps it next to the config you have:
 
 The first start downloads the plugins, at the versions in lazy-lock.json, and the parsers. To make it your config, clone it to ~/.config/nvim instead.
 
-The groups a and j below belong to abnormal.nvim, a workspace for coding agents that is not published yet. Without it in ~/Work/open-sources, those keys are not there.
+The groups a and j below belong to [abnormal.nvim](https://github.com/luukhoahoc/abnormal.nvim), a workspace for coding agents. Clone it into ~/Work/open-sources to get those keys. Without it there, they are not set.
 
 ## Keys
 
