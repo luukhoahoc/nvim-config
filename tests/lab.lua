@@ -72,7 +72,7 @@ function T.changes() return vim.b.minidiff_summary and vim.b.minidiff_summary.ch
 
 -- The type hints are there, and the server has read the rest of the project.
 function T.knows_types()
-  local client = vim.lsp.get_clients({ bufnr = 0, name = "vtsls" })[1]
+  local client = vim.lsp.get_clients({ bufnr = 0, method = "textDocument/inlayHint" })[1]
   return client and #vim.lsp.inlay_hint.get({ bufnr = 0 }) > 0 and vim.tbl_isempty(client.progress.pending)
 end
 

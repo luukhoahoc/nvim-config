@@ -18,7 +18,7 @@ for name, program in pairs(servers) do
     vim.lsp.enable(name)
   end
 end
-vim.lsp.enable { "biome", "oxlint" }
+vim.lsp.enable { "biome", "oxlint", "tsgo" }
 vim.lsp.inlay_hint.enable()
 
 vim.api.nvim_create_autocmd("LspAttach", {

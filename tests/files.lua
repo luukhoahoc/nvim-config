@@ -37,7 +37,7 @@ for _, sample in ipairs(samples) do
   end
   for _, message in ipairs(child:lua "return T.messages()") do
     -- Neovim says which file it opened and saved, and the language servers say how far they are.
-    local is_expected = message.text:find(path, 1, true) or message.text:find "vtsls" or message.text:find "clangd"
+    local is_expected = message.text:find(path, 1, true) or message.text:find "vtsls" or message.text:find "tsgo" or message.text:find "clangd"
     assert(is_expected and not message.is_error, path .. " says: " .. message.text)
   end
   child:stop()
@@ -61,4 +61,24 @@ assert(not has_run "i", "it ran after ignore")
 assert(not has_run("v", ":buffer .nvim-config.lua<CR>:trust<CR>"), "it ran before it was trusted")
 assert(has_run(), "it did not run after it was trusted")
 print "ok   .nvim-config.lua"
+
+-- A workspace of packages gets one TypeScript server, not one for each package.
+local workspace = vim.uv.fs_realpath(lab.new_project())
+write(workspace .. "/package-lock.json", "{}\n")
+for _, name in ipairs { "one", "two" } do
+  local package = workspace .. "/packages/" .. name
+  vim.fn.mkdir(package .. "/src", "p")
+  write(package .. "/package.json", '{ "name": "' .. name .. '" }\n')
+  write(package .. "/tsconfig.json", '{ "compilerOptions": { "strict": true, "noEmit": true }, "include": ["src"] }\n')
+  write(package .. "/src/index.ts", "export const " .. name .. " = 1;\n")
+end
+local servers = "vim.lsp.get_clients { method = 'textDocument/inlayHint' }"
+local child = lab.start(workspace, "packages/one/src/index.ts")
+child:wait_for("#" .. servers .. " == 1", 15000)
+child:input ":edit packages/two/src/index.ts<CR>"
+child:wait_for("vim.fn.expand '%:p:h:h:t' == 'two' and #vim.lsp.get_clients { bufnr = 0, method = 'textDocument/inlayHint' } == 1", 15000)
+local roots = child:lua("return vim.tbl_map(function(client) return client.root_dir end, " .. servers .. ")")
+child:stop()
+assert(#roots == 1 and roots[1] == workspace, "the TypeScript servers started in " .. vim.inspect(roots))
+print "ok   one TypeScript server for a workspace"
 print "All files are right"

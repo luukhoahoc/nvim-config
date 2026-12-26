@@ -40,7 +40,8 @@ local tests = {
   { "Space /", "T.sees 'count: number'", after = "count: num", shown = "T.float()" },
   { "Space /", "T.float() and T.sees '❯   price: number;'", line = 3, select = 1 },
   with_two_files { "Space ,", "T.picker() and T.sees 'cart.ts'" },
-  with_two_files { "Space .", "T.picker() and T.sees 'cart.ts'" },
+  -- The recent files come from the file that Neovim writes when it closes, so it is written and read here.
+  { "Space .", "T.picker() and T.sees 'src/cart.ts'", before = ":edit notes.md<CR>:wshada!<CR>:rshada!<CR>", ready = "#vim.v.oldfiles > 0" },
   with_two_files { "Space Tab", "T.name() == 'cart.ts'" },
   { "Space '", "T.float() and T.sees 'wrong.ts'", before = "<Space><Space>wrong", ready = "T.sees 'wrong.ts'", leave = true },
   { "Space e", "vim.bo.filetype == 'oil' and T.float() and T.sees 'wrong.ts'" },
@@ -60,7 +61,15 @@ local tests = {
   on_total { "K", "T.sees 'function total'" },
   on_total { "g d", "vim.fn.line '.' == 7", line = 15, column = 26 },
   on_total { "g r n", "T.text():find('function renamed', 1, true)", shown = "T.sees 'New Name'", after = "<C-u>renamed<CR>" },
-  on_total { "g r a", "T.picker()" },
+  -- A fix for a problem: both TypeScript servers offer one. Only vtsls also offers refactors.
+  {
+    "g r a",
+    "T.picker() and T.sees 'Add import'",
+    file = "src/wrong.ts",
+    before = "ototal([]);<Esc>0",
+    ready = "vim.iter(vim.diagnostic.get(0)):any(function(problem) return problem.message:find 'Cannot find name' ~= nil end)",
+    settle = 300,
+  },
   on_total { "g r r", "vim.bo.filetype == 'qf' and T.sees 'cart.test.ts'" },
   on_total { "g r i", "vim.fn.line '.' == 7", line = 15, column = 26 },
   on_total { "g r t", "vim.fn.line '.' == 2", line = 9, column = 14 },
