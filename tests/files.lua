@@ -47,9 +47,9 @@ end
 -- The settings of a project run only after the file has been read and trusted.
 local project, home = lab.new_project(), lab.new_home()
 write(project .. "/.nvim-config.lua", "vim.fn.writefile({ 'I ran' }, 'trace')\n")
-local function has_run(answer, keys)
-  local child = lab.start(project, "src/cart.ts", home, answer)
-  child:wait_for(started, 8000)
+local function has_run(answer, keys, file)
+  local child = lab.start(project, file, home, answer)
+  child:wait_for(file and started or "package.loaded['noice'] and vim.fn.mode() == 'n'", 8000)
   if keys then
     child:input(keys)
     vim.wait(500)
@@ -57,9 +57,15 @@ local function has_run(answer, keys)
   child:stop()
   return vim.uv.fs_stat(project .. "/trace") ~= nil
 end
-assert(not has_run "i", "it ran after ignore")
-assert(not has_run("v", ":buffer .nvim-config.lua<CR>:trust<CR>"), "it ran before it was trusted")
-assert(has_run(), "it did not run after it was trusted")
+-- The cursor is in the file you asked to see, because :trust takes the file under the cursor.
+for _, file in ipairs { "src/cart.ts", false } do
+  file = file or nil
+  assert(not has_run("i", nil, file), "it ran after ignore")
+  assert(not has_run("v", ":trust<CR>", file), "it ran before it was trusted")
+  assert(has_run(nil, nil, file), "it did not run after it was trusted")
+  vim.fn.delete(project .. "/trace")
+  home = lab.new_home()
+end
 print "ok   .nvim-config.lua"
 
 -- A workspace of packages gets one server of each kind, not one for each package.
