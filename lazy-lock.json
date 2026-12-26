@@ -29,7 +29,6 @@
   "refactoring.nvim": { "branch": "master", "commit": "6eb1eaf0401a3c51a906a78f546aac4a41378b4c" },
   "render-markdown.nvim": { "branch": "main", "commit": "d0eec75532054052517b493f70d9e804fb40a35c" },
   "review.nvim": { "branch": "main", "commit": "36de4cb8bc2899a596a55dc3e9dafe2839ebfe5e" },
-  "smear-cursor.nvim": { "branch": "main", "commit": "ddd99b36308bcbe67c507e388423d779107f2bd5" },
   "tiny-term.nvim": { "branch": "main", "commit": "de475ef3c7d01cd6db261e906469bc13a1410de5" },
   "todo-comments.nvim": { "branch": "main", "commit": "31e3c38ce9b29781e4422fc0322eb0a21f4e8668" },
   "trouble.nvim": { "branch": "main", "commit": "2013559c707ee997a205b29fb21cdde058bb9ad7" },

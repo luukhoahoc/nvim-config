@@ -56,6 +56,13 @@ local tests = {
   { "s", "vim.fn.line '.' == 12", after = "return<CR>" },
   { "S", "vim.fn.mode():lower() == 'v'", line = 10, column = 10, after = "a" },
   { "Ctrl-Alt-d", "require('multicursor-nvim').hasCursors()", line = 9, column = 14 },
+  -- The menu of completions stays off the line that is being written, also at the bottom of the screen.
+  {
+    "Ctrl-x Ctrl-n",
+    "vim.fn.pumvisible() == 1 and vim.split(T.screen(), '\\n')[vim.fn.screenrow()]:find '31  word0$'",
+    before = ":botright 2split notes.md<CR>:call setline(1, map(range(30), '\"word\" .. v:val'))<CR>Gowo",
+    ready = "T.text():find 'wo$'",
+  },
   { "j k", "vim.fn.mode() == 'n' and T.text():find('^some/')", before = "isome", ready = "vim.fn.mode() == 'i'" },
   { "j j", "vim.fn.mode() == 'n' and T.text():find('^some/')", before = "isome", ready = "vim.fn.mode() == 'i'" },
   on_total { "K", "T.sees 'function total'" },

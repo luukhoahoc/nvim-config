@@ -46,14 +46,11 @@ return {
         -- Every step of every parser. lua/hoc/plugins/edit.lua says when they are ready.
         { filter = { event = "msg_show", find = "nvim%-treesitter/install/[%w_]+%]: " }, opts = { skip = true } },
       },
+      -- It always opens below the cursor, and covers the line you write at the bottom of the screen.
+      popupmenu = { enabled = false },
       -- blink.cmp and Neovim show these well enough.
       lsp = { signature = { enabled = false }, hover = { enabled = false } },
     },
-  },
-  {
-    "sphamba/smear-cursor.nvim",
-    event = "VeryLazy",
-    opts = { stiffness = 0.8, trailing_stiffness = 0.5 },
   },
   {
     "shortcuts/no-neck-pain.nvim",
